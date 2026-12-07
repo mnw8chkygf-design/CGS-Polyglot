@@ -1,0 +1,38 @@
+CGS Polyglot — воспроизводимая сборка Windows x64
+
+Нужны Python 3.11 x64 и Visual Studio 2022 Build Tools (MSVC/C++/Windows SDK).
+Во время сборки скачиваются открытые библиотеки и публичная модель без ключей.
+
+1. python -m venv .venv
+2. .venv/Scripts/python.exe -m pip install -r requirements-build.txt
+   .venv/Scripts/python.exe tools/prepare_ctranslate2.py
+3. Для преобразования модели установите torch в .venv либо используйте
+   уже установленный torch из базового Python. Он не включается в релиз.
+4. .venv/Scripts/python.exe tools/prepare_model.py
+   Скачиваются только файлы Helsinki-NLP/opus-mt-en-ru из зафиксированного
+   коммита bb09c99d180016eac6819df3dae68edb1690fdee; LFS SHA256 проверяется.
+   Remote code не исполняется; модель преобразуется в CTranslate2 INT8.
+5. python -m venv .runtime-venv
+6. .runtime-venv/Scripts/python.exe -m pip install -r requirements.txt pyinstaller==6.22.3 pefile==2024.8.26 pybind11==2.13.6
+   .runtime-venv/Scripts/python.exe tools/prepare_ctranslate2.py
+7. powershell -File tools/build_cpu.ps1
+   Собирает CTranslate2 4.6.0 с Ruy без CUDA/cuDNN/MKL.
+8. .runtime-venv/Scripts/python.exe tools/build_extension.py
+   Пересобирает Python binding тем же MSVC, что и библиотека, затем заменяет
+   wheel-компоненты только в .runtime-venv. Убирает CUDA/cuDNN/OpenMP DLL.
+9. .runtime-venv/Scripts/python.exe tools/build_release.py
+   Собирает EXE, подставляет CPU DLL, включает модель, код и лицензии,
+   создаёт public portable ZIP и sources ZIP в release/.
+
+Проверки:
+  .venv/Scripts/python.exe -m unittest -v test_polyglot
+  .runtime-venv/Scripts/python.exe tools/offline_check.py
+
+После замены native DLL проверьте её с соответствующим Python-extension
+и моделью: исходный wheel и локальная библиотека должны иметь версию 4.6.0.
+На компьютере с другой версией Python имена путей и wheel будут отличаться.
+
+В релиз не попадают output/, evidence/, кэш, файлы Steam, исходные чужие
+моды или предварительные модели. Сгенерированный пользовательский словарь
+остаётся в отдельной папке output/WorkshopPatch и требует самостоятельной
+проверки прав перед публикацией.

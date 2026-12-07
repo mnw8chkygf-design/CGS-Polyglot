@@ -1,0 +1,6 @@
+-r requirements.txt
+pyinstaller==6.22.3
+jsonschema==4.25.1
+transformers==5.26.0
+sacremoses==0.1.1
+# Model conversion also requires torch (not included in player builds).
